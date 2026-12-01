@@ -14,11 +14,11 @@ export type TextImageView = {
   link: string | null;
   width?: number;
   height?: number;
-  /** Grid cell in the "multi" layout (6 columns from sm on, 2 columns below). */
+  /** Grid cell in the "single" layout (6 columns from sm on, 2 columns below). */
   cellClass: string;
   /** Width of the image inside a slide of the "slideshow" layout. */
   slideClass: string;
-  /** Maximum image height in the "multi"/"single" layout. */
+  /** Maximum image height in the "single" layout. */
   imageClass: string;
   sizes: string;
   nuxtSizes: string;
@@ -91,4 +91,88 @@ export const toTextImageViews = (images: DisplayImage[]): TextImageView[] => {
       };
     })
     .filter((image): image is TextImageView => Boolean(image));
+};
+
+// --- "multi" layout: masonry ---
+
+export type MasonryColumns = TextImageView[][];
+
+export interface TextImageMasonry {
+  /** Columns below sm (always 2). */
+  mobile: MasonryColumns;
+  /** Columns from sm on (2, or 3 from MASONRY_THREE_COLUMNS_FROM images on). */
+  desktop: MasonryColumns;
+}
+
+/** From this number of images on, the masonry uses three columns from sm on. */
+const MASONRY_THREE_COLUMNS_FROM = 5;
+
+// Column widths inside the image area (at most 800px, ~600px from xl on), used for `sizes`.
+const MASONRY_SIZES: Record<2 | 3, Pick<TextImageView, 'sizes' | 'nuxtSizes'>> = {
+  2: {
+    sizes: '(min-width: 1280px) 300px, (min-width: 864px) 400px, 50vw',
+    nuxtSizes: 'xs:50vw md:400px xl:300px'
+  },
+  3: {
+    sizes: '(min-width: 1280px) 200px, (min-width: 864px) 270px, (min-width: 640px) 33vw, 50vw',
+    nuxtSizes: 'xs:50vw sm:33vw md:270px xl:200px'
+  }
+};
+
+// Fallback aspect ratio (height / width) when the backend delivers no dimensions.
+const DEFAULT_HEIGHT_RATIO = 3 / 4;
+
+const heightRatio = (image: TextImageView): number => {
+  return image.width && image.height ? image.height / image.width : DEFAULT_HEIGHT_RATIO;
+};
+
+/**
+ * Distributes the images over `count` columns of equal width: each image goes into the column that
+ * is currently the shortest (leftmost on ties). The heights follow from the image dimensions, so the
+ * layout is the same on the server and in the browser (no measuring, no layout shift), images are
+ * never cropped and the reading order stays left-to-right, top-to-bottom.
+ */
+export const distributeIntoColumns = (images: TextImageView[], count: 2 | 3): MasonryColumns => {
+  const columns: MasonryColumns = Array.from({ length: count }, () => []);
+  const heights = new Array<number>(count).fill(0);
+  // In a masonry column images keep their natural height (no max-height of the size presets).
+  const columnOverrides = { imageClass: '', ...MASONRY_SIZES[count] };
+
+  for (const image of images) {
+    let target = 0;
+    for (let index = 1; index < count; index++) {
+      if ((heights[index] ?? 0) < (heights[target] ?? 0)) target = index;
+    }
+    columns[target]?.push({ ...image, ...columnOverrides });
+    heights[target] = (heights[target] ?? 0) + heightRatio(image);
+  }
+
+  return columns;
+};
+
+export interface TextImageRowItem {
+  image: TextImageView;
+  /** Width share in the row (= aspect ratio), so all images in the row get the same height. */
+  grow: number;
+}
+
+/**
+ * Two images: one row with equal heights (widths follow the aspect ratios). Masonry would put a wide
+ * and a tall image into columns of very different height.
+ */
+export const buildTextImageRow = (images: TextImageView[]): TextImageRowItem[] => {
+  const columnOverrides = { imageClass: '', ...MASONRY_SIZES[2] };
+  return images.map((image) => ({
+    image: { ...image, ...columnOverrides },
+    grow: 1 / heightRatio(image)
+  }));
+};
+
+/** Masonry for the "multi" layout; the per-image size only applies to the "single"/"slideshow" layouts. */
+export const buildTextImageMasonry = (images: TextImageView[]): TextImageMasonry => {
+  const desktopCount: 2 | 3 = images.length >= MASONRY_THREE_COLUMNS_FROM ? 3 : 2;
+  return {
+    mobile: distributeIntoColumns(images, 2),
+    desktop: distributeIntoColumns(images, desktopCount)
+  };
 };
