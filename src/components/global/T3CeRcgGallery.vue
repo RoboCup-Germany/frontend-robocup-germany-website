@@ -2,6 +2,8 @@
 import type { T3CeBaseProps } from '@t3headless/nuxt-typo3'
 import { computed, nextTick, onMounted, onUnmounted, ref, type Ref, useAttrs, watch } from 'vue'
 import CarouselControls from '~/components/basic/CarouselControls.vue'
+import ImageLinkOverlay from '~/components/basic/ImageLinkOverlay.vue'
+import SectionHeader from '~/components/basic/SectionHeader.vue'
 import { extractArrayFromUnknown, findImageLikeDeep, parseMaybeJson, toDisplayImage, type DisplayImage } from '~/utils/media-image'
 import { vLightbox } from '~/directives/lightbox';
 
@@ -29,6 +31,8 @@ interface ThemeGalleryBlock {
 }
 
 interface T3CeRcgGallery extends T3CeBaseProps {
+  header?: string
+  subheader?: string
   images?: MediaRef[] | string | null
   gallery?: MediaRef[] | string | null
   media?: MediaRef[] | string | null
@@ -46,11 +50,15 @@ interface GalleryImageView {
   srcsetDesktop: string
   alt: string
   title: string
+  link: string | null
   width?: number
   height?: number
 }
 
-const props = withDefaults(defineProps<T3CeRcgGallery>(), {})
+const props = withDefaults(defineProps<T3CeRcgGallery>(), {
+  header: '',
+  subheader: ''
+})
 const attrs = useAttrs()
 
 // Extract block (if provided as object or JSON string)
@@ -116,7 +124,7 @@ const normalizedImages = computed<DisplayImage[]>(() => parsedImages.value
   .filter((v): v is DisplayImage => !!v))
 
 const galleryImages = computed<GalleryImageView[]>(() => normalizedImages.value
-  .map((item, index) => {
+  .map((item, index): GalleryImageView | null => {
     const srcDesktop = item.urlDefault || item.urlSmall || ''
     const srcMobile = item.urlSmall || item.urlDefault || ''
     if (!srcDesktop && !srcMobile) return null
@@ -128,9 +136,10 @@ const galleryImages = computed<GalleryImageView[]>(() => normalizedImages.value
       srcsetDesktop: item.srcsetDefault || '',
       alt: item.alt || '',
       title: item.title || '',
+      link: item.link || null,
       width: item.width || undefined,
       height: item.height || undefined
-    } satisfies GalleryImageView
+    }
   })
   .filter((item): item is GalleryImageView => Boolean(item)))
 
@@ -169,30 +178,56 @@ const galleryType = computed(() => {
     ?? b?.appearance?.galleryType
   return toPositiveInt(value, 0)
 })
+// Backend values: gallery_type 0 = Bilder, 1 = Logos; gallery_layout 0 = Diashow, 1 = Galerie.
+// Note: "isLogoGallery" historically refers to type 0 (Bilder), "isSpaciousGallery" to type 1 (Logos).
 const isLogoGallery = computed(() => galleryType.value === 0)
 const isSpaciousGallery = computed(() => galleryType.value === 1)
 const isFlickrLikeGridLayout = computed(() => galleryLayout.value === 1 && isLogoGallery.value)
+const isLogoGridLayout = computed(() => galleryLayout.value === 1 && isSpaciousGallery.value)
 const isLogoStandardCarouselLayout = computed(() => galleryLayout.value === 0 && isLogoGallery.value)
 const isChunkedCarouselLayout = computed(() => galleryLayout.value === 0 && isSpaciousGallery.value)
-const galleryImageSizes = computed(() => (
-  isGridLayout.value || isChunkedCarouselLayout.value
-    ? '(max-width: 767px) 100vw, 360px'
-    : '(max-width: 767px) 100vw, 720px'
-))
+// Fewer images than the default column count → fewer, larger columns instead of empty slots.
+const imageCount = computed(() => galleryImages.value.length)
+const maxDesktopColumns = computed(() => (isLogoGridLayout.value || isChunkedCarouselLayout.value ? 4 : 3))
+const desktopColumns = computed(() => Math.max(1, Math.min(maxDesktopColumns.value, imageCount.value)))
+const galleryImageSizes = computed(() => {
+  if (!isGridLayout.value && !isChunkedCarouselLayout.value) return '(max-width: 767px) 100vw, 720px'
+  const desktopWidth = Math.max(360, Math.ceil(1280 / desktopColumns.value))
+  return `(max-width: 767px) 100vw, ${desktopWidth}px`
+})
+const masonryColumnsClass = computed(() => {
+  if (desktopColumns.value <= 1) return 'columns-1'
+  if (desktopColumns.value === 2) return 'columns-1 md:columns-2'
+  return 'columns-1 md:columns-2 lg:columns-3'
+})
+const logoGridColumnsClass = computed(() => {
+  if (desktopColumns.value <= 1) return 'grid-cols-1'
+  if (desktopColumns.value === 2) return 'grid-cols-1 md:grid-cols-2'
+  if (desktopColumns.value === 3) return 'grid-cols-1 md:grid-cols-3'
+  return 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4'
+})
 const gridWrapperClass = computed(() => (
   isFlickrLikeGridLayout.value
-    ? 'w-full rounded-md bg-neutral-100 p-4 columns-1 md:columns-2 lg:columns-3'
-    : isSpaciousGallery.value
-    ? 'w-full columns-1 gap-10 px-2 py-4 md:columns-2 lg:columns-3'
-    : 'w-full columns-1 gap-4 px-2 py-4 md:columns-2 lg:columns-3'
+    ? `w-full rounded-md bg-neutral-100 p-4 ${masonryColumnsClass.value}`
+    : isLogoGridLayout.value
+    ? `grid w-full gap-6 px-2 py-4 lg:gap-8 ${logoGridColumnsClass.value}`
+    : `w-full gap-4 px-2 py-4 ${masonryColumnsClass.value}`
 ))
 const gridItemClass = computed(() => (
   isFlickrLikeGridLayout.value
-    ? 'group mb-4 w-full break-inside-avoid overflow-hidden rounded bg-white'
-    : isSpaciousGallery.value
-    ? 'mb-10 w-full break-inside-avoid overflow-hidden rounded bg-white'
-    : 'mb-4 w-full break-inside-avoid overflow-hidden rounded bg-white'
+    ? 'group relative mb-4 w-full break-inside-avoid overflow-hidden rounded bg-white'
+    : isLogoGridLayout.value
+    ? 'relative aspect-[4/3] w-full overflow-hidden rounded bg-white'
+    : 'relative mb-4 w-full break-inside-avoid overflow-hidden rounded bg-white'
 ))
+const gridPictureClass = computed(() => (
+  isLogoGridLayout.value ? 'absolute inset-0 block' : 'block h-full w-full'
+))
+const gridImageClass = computed(() => {
+  if (isLogoGridLayout.value) return 'rcg-image block h-full w-full object-contain p-4'
+  if (isLogoGallery.value && !isFlickrLikeGridLayout.value) return 'rcg-image block h-full w-full object-contain p-4'
+  return 'rcg-image block h-auto w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]'
+})
 
 
 // --- Carousel control / active index (für Custom-Dots) ---
@@ -257,10 +292,15 @@ const canScrollChunkPrev = ref(false)
 const canScrollChunkNext = ref(false)
 const cardsPerView = computed(() => {
   if (!isChunkedCarouselLayout.value) return 1
-  if (viewportWidth.value >= DESKTOP_BREAKPOINT) return 4
-  if (viewportWidth.value >= MOBILE_BREAKPOINT) return 2
-  return 1
+  let perView = 1
+  if (viewportWidth.value >= DESKTOP_BREAKPOINT) perView = 4
+  else if (viewportWidth.value >= MOBILE_BREAKPOINT) perView = 2
+  return Math.max(1, Math.min(perView, imageCount.value))
 })
+const chunkGridStyle = computed(() => ({
+  gridTemplateColumns: `repeat(${cardsPerView.value}, minmax(0, 1fr))`
+}))
+const hasMultipleChunks = computed(() => galleryImageChunks.value.length > 1)
 const galleryImageChunks = computed<GalleryImageView[][]>(() => {
   if (!isChunkedCarouselLayout.value) return []
   const size = cardsPerView.value
@@ -369,7 +409,7 @@ const isMobileViewport = computed(() => {
   return viewportWidth.value < MOBILE_BREAKPOINT
 })
 
-const logoBoxStyle = computed<Record<string, string>>(() => {
+const logoBoxStyle = computed((): Record<string, string> => {
   if (!isLogoGallery.value || isFlickrLikeGridLayout.value) return {}
 
   let height = isMobileViewport.value ? LOGO_BOX_HEIGHT_MOBILE : LOGO_BOX_HEIGHT_DESKTOP
@@ -387,7 +427,7 @@ const logoBoxStyle = computed<Record<string, string>>(() => {
   }
 })
 
-const galleryHeightStyle = computed<Record<string, string>>(() => {
+const galleryHeightStyle = computed((): Record<string, string> => {
   if (isLogoGallery.value && !isFlickrLikeGridLayout.value) return {}
   if (isGridLayout.value) return {}
   if (isChunkedCarouselLayout.value) return {}
@@ -517,6 +557,13 @@ const sectionClasses = computed(() => {
 <template>
   <section :class="sectionClasses">
     <UContainer>
+      <SectionHeader
+        :header="header || ''"
+        :subheader="subheader || ''"
+        container-class="mb-7 lg:mb-9"
+        subheader-class="mb-0 text-base text-black/80"
+      />
+
       <div v-if="isGridLayout" :class="gridWrapperClass">
         <div
           v-for="image in galleryImages"
@@ -524,7 +571,7 @@ const sectionClasses = computed(() => {
           :class="gridItemClass"
           :style="[galleryHeightStyle, logoBoxStyle]"
         >
-          <picture class="block h-full w-full">
+          <picture :class="gridPictureClass">
             <source
               v-if="image.srcsetMobile"
               :srcset="image.srcsetMobile"
@@ -543,9 +590,7 @@ const sectionClasses = computed(() => {
               :title="image.title"
               :width="image.width"
               :height="image.height"
-              :class="isLogoGallery && !isFlickrLikeGridLayout
-                ? 'rcg-image block h-full w-full object-contain p-4'
-                : 'rcg-image block h-auto w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]'"
+              :class="gridImageClass"
               loading="lazy"
               decoding="async"
               fetchpriority="low"
@@ -553,11 +598,13 @@ const sectionClasses = computed(() => {
               v-lightbox="{ src: image.srcDesktop || image.srcMobile, alt: image.alt, width: image.width, height: image.height }"
             >
           </picture>
+          <ImageLinkOverlay :href="image.link" :label="image.alt || image.title" />
         </div>
       </div>
 
       <div v-else-if="isChunkedCarouselLayout" class="relative w-full px-2 py-4 md:px-0">
         <button
+          v-if="hasMultipleChunks"
           type="button"
           class="absolute top-1/2 left-2 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-primary/20 bg-white text-primary shadow-[0_10px_28px_rgba(0,96,255,0.2)] transition-colors hover:bg-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-40 md:left-0 md:-translate-x-1/2"
           aria-label="Vorherige Bilder"
@@ -576,6 +623,7 @@ const sectionClasses = computed(() => {
         </button>
 
         <button
+          v-if="hasMultipleChunks"
           type="button"
           class="absolute top-1/2 right-2 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-primary/20 bg-white text-primary shadow-[0_10px_28px_rgba(0,96,255,0.2)] transition-colors hover:bg-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-40 md:right-0 md:translate-x-1/2"
           aria-label="Nächste Bilder"
@@ -607,13 +655,13 @@ const sectionClasses = computed(() => {
           @touchstart="disableAutoplay"
           @select="onChunkSelect"
         >
-          <ul class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+          <ul class="grid gap-6 lg:gap-8" :style="chunkGridStyle">
             <li
               v-for="image in chunk"
               :key="image.id"
-              class="overflow-hidden rounded bg-white"
+              class="relative aspect-[4/3] w-full overflow-hidden rounded bg-white"
             >
-              <picture class="block aspect-[4/3] w-full">
+              <picture class="absolute inset-0 block">
                 <source
                   v-if="image.srcsetMobile"
                   :srcset="image.srcsetMobile"
@@ -640,6 +688,7 @@ const sectionClasses = computed(() => {
                   v-lightbox="{ src: image.srcDesktop || image.srcMobile, alt: image.alt, width: image.width, height: image.height }"
                 >
               </picture>
+              <ImageLinkOverlay :href="image.link" :label="image.alt || image.title" />
             </li>
           </ul>
         </UCarousel>
@@ -659,7 +708,7 @@ const sectionClasses = computed(() => {
           @touchstart="disableAutoplay"
           @select="onSelect"
         >
-          <div class="rcg-slide-media flex w-full items-center justify-center overflow-hidden bg-white" :style="[galleryHeightStyle, logoBoxStyle]">
+          <div class="rcg-slide-media relative flex w-full items-center justify-center overflow-hidden bg-white" :style="[galleryHeightStyle, logoBoxStyle]">
             <picture :class="isLogoGallery ? 'block h-full w-full' : 'block h-full w-full md:w-auto'">
               <source
                 v-if="item.srcsetMobile"
@@ -689,6 +738,7 @@ const sectionClasses = computed(() => {
                 v-lightbox="{ src: item.srcDesktop || item.srcMobile, alt: item.alt, width: item.width, height: item.height }"
               >
             </picture>
+            <ImageLinkOverlay :href="item.link" :label="item.alt || item.title" />
           </div>
         </UCarousel>
 
