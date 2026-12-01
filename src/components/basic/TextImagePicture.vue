@@ -2,14 +2,23 @@
 import { NuxtImg } from '#components';
 import { computed } from 'vue';
 import ImageLinkOverlay from '~/components/basic/ImageLinkOverlay.vue';
+import { vLightbox } from '~/directives/lightbox';
 import type { TextImageView } from '~/utils/textimage';
 
 const props = withDefaults(defineProps<{
   image: TextImageView;
   /** Fill the parent box (slideshow) instead of flowing with the width of the grid cell. */
   fill?: boolean;
+  /** Open the image in the lightbox on click (ignored for linked images, the link wins). */
+  lightbox?: boolean;
 }>(), {
-  fill: false
+  fill: false,
+  lightbox: false
+});
+
+const lightboxImage = computed(() => {
+  if (!props.lightbox || props.image.link || !props.image.src) return false;
+  return { src: props.image.src, alt: props.image.alt, width: props.image.width, height: props.image.height };
 });
 
 const wrapperClass = computed(() => props.fill ? 'h-full w-full' : 'w-full');
@@ -34,6 +43,7 @@ const imgClass = computed(() => props.fill
         :sizes="image.sizes"
       >
       <img
+        v-lightbox="lightboxImage"
         :src="image.src"
         :srcset="image.srcsetDefault || undefined"
         :alt="image.alt"
@@ -55,6 +65,7 @@ const imgClass = computed(() => props.fill
         media="(max-width: 767px)"
       >
       <NuxtImg
+        v-lightbox="lightboxImage"
         provider="ipx"
         :src="image.src"
         :alt="image.alt"

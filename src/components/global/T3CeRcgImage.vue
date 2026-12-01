@@ -4,6 +4,7 @@ import type {T3CeBaseProps} from '@t3headless/nuxt-typo3';
 import { computed } from 'vue';
 import ImageLinkOverlay from '~/components/basic/ImageLinkOverlay.vue';
 import { pickFirstDisplayImage } from '~/utils/media-image';
+import { isLightboxEnabled } from '~/composables/useLightbox';
 import { vLightbox } from '~/directives/lightbox';
 
 defineOptions({
@@ -14,11 +15,13 @@ interface T3CeRcgImage extends T3CeBaseProps
 {
   header_layout?: number | string;
   customimage_desktop?: unknown;
+  lightbox?: number | string | boolean | null;
 }
 
 const _props = withDefaults(defineProps<T3CeRcgImage>(), {
   header_layout: 2,
-  customimage_desktop: null
+  customimage_desktop: null,
+  lightbox: null
 });
 
 const normalizedDesktopImages = computed<ImageRef[]>(() => {
@@ -57,6 +60,12 @@ const imageCreator = computed(() => {
   const value = displayImage.value?.creator ?? '';
   return value.trim();
 });
+
+// Opt-in per content element; a linked image keeps navigating to its link instead.
+const lightboxImage = computed(() => {
+  if (!isLightboxEnabled(_props.lightbox) || imageLink.value || !imageSrc.value) return false;
+  return { src: imageSrc.value, alt: imageAlt.value, width: imageWidth.value, height: imageHeight.value };
+});
 </script>
 
 <template>
@@ -70,6 +79,7 @@ const imageCreator = computed(() => {
             media="(max-width: 767px)"
           >
           <img
+            v-lightbox="lightboxImage"
             :src="imageSrc"
             :srcset="imageSrcsetDefault || undefined"
             :alt="imageAlt"
@@ -81,7 +91,6 @@ const imageCreator = computed(() => {
             decoding="async"
             fetchpriority="low"
             sizes="100vw"
-            v-lightbox="{ src: imageSrc, alt: imageAlt, width: imageWidth, height: imageHeight }"
           >
         </picture>
         <picture v-else class="block">
@@ -91,6 +100,7 @@ const imageCreator = computed(() => {
             media="(max-width: 767px)"
           >
           <NuxtImg
+            v-lightbox="lightboxImage"
             provider="ipx"
             :src="imageSrc"
             :alt="imageAlt"

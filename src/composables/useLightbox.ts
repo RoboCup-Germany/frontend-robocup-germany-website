@@ -9,6 +9,17 @@ export interface LightboxImage {
 
 const activeImage = ref<LightboxImage | null>(null);
 
+/**
+ * Interprets the "lightbox" toggle of a content element (TYPO3 checkbox: 0/1, sometimes as string).
+ * The lightbox is opt-in: anything that is not explicitly enabled counts as disabled.
+ */
+export function isLightboxEnabled(value: unknown): boolean {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'number') return value === 1;
+  if (typeof value === 'string') return value.trim() === '1' || value.trim().toLowerCase() === 'true';
+  return false;
+}
+
 export function useLightbox() {
   function open(image: LightboxImage) {
     if (!image?.src) return;

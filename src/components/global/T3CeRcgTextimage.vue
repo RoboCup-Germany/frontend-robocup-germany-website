@@ -5,6 +5,7 @@ import Button from '~/components/basic/Button.vue';
 import CarouselControls from '~/components/basic/CarouselControls.vue';
 import Headline from '~/components/basic/Headline.vue';
 import TextImagePicture from '~/components/basic/TextImagePicture.vue';
+import { isLightboxEnabled } from '~/composables/useLightbox';
 import {
   collectDisplayImages,
   toDisplayImage,
@@ -42,6 +43,7 @@ interface T3CeRcgTextimage extends T3CeBaseProps
   layout_image?: string | null;
   image?: unknown;
   media?: unknown;
+  lightbox?: number | string | boolean | null;
 }
 
 const props = withDefaults(defineProps<T3CeRcgTextimage>(), {
@@ -57,8 +59,11 @@ const props = withDefaults(defineProps<T3CeRcgTextimage>(), {
   orientation: 'left',
   layout_image: null,
   image: () => [] as MediaRef[],
-  media: () => [] as MediaRef[]
+  media: () => [] as MediaRef[],
+  lightbox: null
 });
+
+const lightboxEnabled = computed(() => isLightboxEnabled(props.lightbox));
 
 const normalizedImageList = computed<MediaRef[]>(() => {
   return Array.isArray(props.image)
@@ -301,7 +306,7 @@ const textColumnClass = computed(() => {
           >
             <div class="flex max-h-[520px] w-full items-center justify-center" :style="slideshowStyle">
               <div :class="['h-full', item.slideClass]">
-                <TextImagePicture :image="item" fill/>
+                <TextImagePicture :image="item" fill :lightbox="lightboxEnabled"/>
               </div>
             </div>
           </UCarousel>
@@ -326,7 +331,7 @@ const textColumnClass = computed(() => {
             :key="`${renderedImage.src}-${index}`"
             :class="['min-w-0', renderedImage.cellClass]"
           >
-            <TextImagePicture :image="renderedImage"/>
+            <TextImagePicture :image="renderedImage" :lightbox="lightboxEnabled"/>
           </div>
         </div>
       </div>
