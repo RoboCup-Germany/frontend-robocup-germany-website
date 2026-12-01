@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type {T3CeBaseProps} from '@t3headless/nuxt-typo3';
-import { computed, ref, watch } from 'vue';
+import { computed, provide, ref, watch } from 'vue';
 import Button from '~/components/basic/Button.vue';
 import CarouselControls from '~/components/basic/CarouselControls.vue';
 import Headline from '~/components/basic/Headline.vue';
 import TextImagePicture from '~/components/basic/TextImagePicture.vue';
-import { isLightboxEnabled } from '~/composables/useLightbox';
+import { isLightboxEnabled, LIGHTBOX_ENABLED_KEY } from '~/composables/useLightbox';
 import {
   collectDisplayImages,
   toDisplayImage,
@@ -63,7 +63,9 @@ const props = withDefaults(defineProps<T3CeRcgTextimage>(), {
   lightbox: null
 });
 
+// Every TextImagePicture below picks up the toggle, whichever layout (single, multi, slideshow) renders it.
 const lightboxEnabled = computed(() => isLightboxEnabled(props.lightbox));
+provide(LIGHTBOX_ENABLED_KEY, lightboxEnabled);
 
 const normalizedImageList = computed<MediaRef[]>(() => {
   return Array.isArray(props.image)
@@ -306,7 +308,7 @@ const textColumnClass = computed(() => {
           >
             <div class="flex max-h-[520px] w-full items-center justify-center" :style="slideshowStyle">
               <div :class="['h-full', item.slideClass]">
-                <TextImagePicture :image="item" fill :lightbox="lightboxEnabled"/>
+                <TextImagePicture :image="item" fill/>
               </div>
             </div>
           </UCarousel>
@@ -331,7 +333,7 @@ const textColumnClass = computed(() => {
             :key="`${renderedImage.src}-${index}`"
             :class="['min-w-0', renderedImage.cellClass]"
           >
-            <TextImagePicture :image="renderedImage" :lightbox="lightboxEnabled"/>
+            <TextImagePicture :image="renderedImage"/>
           </div>
         </div>
       </div>

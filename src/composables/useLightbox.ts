@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { ref, type InjectionKey, type Ref } from 'vue';
 
 export interface LightboxImage {
   src: string;
@@ -8,6 +8,12 @@ export interface LightboxImage {
 }
 
 const activeImage = ref<LightboxImage | null>(null);
+
+/**
+ * Provided by a content element with the lightbox toggle (e.g. T3CeRcgTextimage); every image
+ * component below it (e.g. TextImagePicture) picks it up, whatever layout renders it.
+ */
+export const LIGHTBOX_ENABLED_KEY: InjectionKey<Readonly<Ref<boolean>>> = Symbol('lightbox-enabled');
 
 /**
  * Interprets the "lightbox" toggle of a content element (TYPO3 checkbox: 0/1, sometimes as string).

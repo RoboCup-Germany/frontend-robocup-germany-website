@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { NuxtImg } from '#components';
-import { computed } from 'vue';
+import { computed, inject } from 'vue';
 import ImageLinkOverlay from '~/components/basic/ImageLinkOverlay.vue';
+import { LIGHTBOX_ENABLED_KEY } from '~/composables/useLightbox';
 import { vLightbox } from '~/directives/lightbox';
 import type { TextImageView } from '~/utils/textimage';
 
@@ -9,15 +10,16 @@ const props = withDefaults(defineProps<{
   image: TextImageView;
   /** Fill the parent box (slideshow) instead of flowing with the width of the grid cell. */
   fill?: boolean;
-  /** Open the image in the lightbox on click (ignored for linked images, the link wins). */
-  lightbox?: boolean;
 }>(), {
-  fill: false,
-  lightbox: false
+  fill: false
 });
 
+// Lightbox toggle of the surrounding content element (provided by T3CeRcgTextimage), default off.
+const lightboxEnabled = inject(LIGHTBOX_ENABLED_KEY, null);
+
+// Linked images keep their link instead of opening the lightbox.
 const lightboxImage = computed(() => {
-  if (!props.lightbox || props.image.link || !props.image.src) return false;
+  if (!lightboxEnabled?.value || props.image.link || !props.image.src) return false;
   return { src: props.image.src, alt: props.image.alt, width: props.image.width, height: props.image.height };
 });
 
