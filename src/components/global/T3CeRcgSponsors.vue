@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { T3CeBaseProps } from '@t3headless/nuxt-typo3';
 import { computed } from 'vue';
+import ImageLinkOverlay from '~/components/basic/ImageLinkOverlay.vue';
 import SectionHeader from '~/components/basic/SectionHeader.vue';
 import { toDisplayImage } from '~/utils/media-image';
 
@@ -9,6 +10,7 @@ interface SponsorImage {
   alt?: string | null;
   title?: string | null;
   filename?: string | null;
+  link?: unknown;
   publicUrl?: string | null;
   originalUrl?: string | null;
   cropVariants?: {
@@ -81,6 +83,10 @@ const getImageHeight = (item: SponsorImage): number | undefined => {
   return toDisplayImage(item)?.height || undefined;
 };
 
+const getLink = (item: SponsorImage): string | null => {
+  return toDisplayImage(item)?.link || null;
+};
+
 const getAlt = (item: SponsorImage): string => {
   return item.alt?.trim()
     || item.title?.trim()
@@ -102,7 +108,7 @@ const getAlt = (item: SponsorImage): string => {
         <div
           v-for="(item, index) in mainItems"
           :key="item.id ?? `main-${index}`"
-          class="flex min-h-[220px] items-center justify-center rounded-xl bg-white p-6"
+          class="relative flex min-h-[220px] items-center justify-center rounded-xl bg-white p-6"
         >
           <picture class="block w-full">
             <source
@@ -123,6 +129,7 @@ const getAlt = (item: SponsorImage): string => {
               fetchpriority="low"
             >
           </picture>
+          <ImageLinkOverlay :href="getLink(item)" :label="getAlt(item)" new-tab />
         </div>
       </div>
 
@@ -130,7 +137,7 @@ const getAlt = (item: SponsorImage): string => {
         <div
           v-for="(item, index) in secondaryItems"
           :key="item.id ?? `secondary-${index}`"
-          class="flex min-h-[200px] items-center justify-center rounded-xl bg-white p-6"
+          class="relative flex min-h-[200px] items-center justify-center rounded-xl bg-white p-6"
         >
           <picture class="block w-full">
             <source
@@ -151,6 +158,7 @@ const getAlt = (item: SponsorImage): string => {
               fetchpriority="low"
             >
           </picture>
+          <ImageLinkOverlay :href="getLink(item)" :label="getAlt(item)" new-tab />
         </div>
       </div>
 
@@ -158,7 +166,7 @@ const getAlt = (item: SponsorImage): string => {
         <div
           v-for="(item, index) in thirdItems"
           :key="item.id ?? `third-${index}`"
-          class="flex h-[200px] items-center justify-center rounded-xl bg-white p-4"
+          class="relative flex h-[200px] items-center justify-center rounded-xl bg-white p-4"
         >
           <picture class="block w-full">
             <source
@@ -179,6 +187,7 @@ const getAlt = (item: SponsorImage): string => {
               fetchpriority="low"
             >
           </picture>
+          <ImageLinkOverlay :href="getLink(item)" :label="getAlt(item)" new-tab />
         </div>
       </div>
     </section>
