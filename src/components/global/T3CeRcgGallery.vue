@@ -5,6 +5,8 @@ import CarouselControls from '~/components/basic/CarouselControls.vue'
 import ImageLinkOverlay from '~/components/basic/ImageLinkOverlay.vue'
 import SectionHeader from '~/components/basic/SectionHeader.vue'
 import { extractArrayFromUnknown, findImageLikeDeep, parseMaybeJson, toDisplayImage, type DisplayImage } from '~/utils/media-image'
+import { isLightboxEnabled } from '~/composables/useLightbox'
+import { vLightbox } from '~/directives/lightbox'
 
 defineOptions({ inheritAttrs: false })
 
@@ -39,6 +41,7 @@ interface T3CeRcgGallery extends T3CeBaseProps {
   layout?: number | string | null
   gallery_layout?: number | string | null
   gallery_type?: number | string | null
+  lightbox?: number | string | boolean | null
 }
 
 interface GalleryImageView {
@@ -56,7 +59,8 @@ interface GalleryImageView {
 
 const props = withDefaults(defineProps<T3CeRcgGallery>(), {
   header: '',
-  subheader: ''
+  subheader: '',
+  lightbox: null
 })
 const attrs = useAttrs()
 
@@ -161,6 +165,19 @@ const galleryLayout = computed(() => {
     ?? b?.appearance?.layout
   return toPositiveInt(value, 0)
 })
+
+// Lightbox is opt-in per content element (backend toggle "lightbox", default off).
+const lightboxEnabled = computed(() => {
+  const blockContent = (blockObj.value as { content?: Record<string, unknown> } | null)?.content
+  return isLightboxEnabled(props.lightbox ?? attrs.lightbox ?? blockContent?.lightbox)
+})
+
+// Linked images keep navigating to their link instead of opening the lightbox.
+function lightboxFor(image: GalleryImageView) {
+  const src = image.srcDesktop || image.srcMobile
+  if (!lightboxEnabled.value || image.link || !src) return false
+  return { src, alt: image.alt, width: image.width, height: image.height }
+}
 
 const isGridLayout = computed(() => galleryLayout.value === 1)
 const galleryType = computed(() => {
@@ -582,6 +599,7 @@ const sectionClasses = computed(() => {
               media="(max-width: 767px)"
             >
             <img
+              v-lightbox="lightboxFor(image)"
               :src="image.srcDesktop || image.srcMobile"
               :srcset="image.srcsetDesktop || undefined"
               :sizes="image.srcsetDesktop ? galleryImageSizes : undefined"
@@ -671,6 +689,7 @@ const sectionClasses = computed(() => {
                   media="(max-width: 767px)"
                 >
                 <img
+                  v-lightbox="lightboxFor(image)"
                   :src="image.srcDesktop || image.srcMobile"
                   :srcset="image.srcsetDesktop || undefined"
                   :sizes="image.srcsetDesktop ? galleryImageSizes : undefined"
@@ -718,6 +737,7 @@ const sectionClasses = computed(() => {
                 media="(max-width: 767px)"
               >
               <img
+                v-lightbox="lightboxFor(item)"
                 :src="item.srcDesktop || item.srcMobile"
                 :srcset="item.srcsetDesktop || undefined"
                 :sizes="item.srcsetDesktop ? galleryImageSizes : undefined"

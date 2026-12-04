@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { NuxtImg } from '#components';
-import { computed } from 'vue';
+import { computed, inject } from 'vue';
 import ImageLinkOverlay from '~/components/basic/ImageLinkOverlay.vue';
+import { LIGHTBOX_ENABLED_KEY } from '~/composables/useLightbox';
+import { vLightbox } from '~/directives/lightbox';
 import type { TextImageView } from '~/utils/textimage';
 
 const props = withDefaults(defineProps<{
@@ -10,6 +12,15 @@ const props = withDefaults(defineProps<{
   fill?: boolean;
 }>(), {
   fill: false
+});
+
+// Lightbox toggle of the surrounding content element (provided by T3CeRcgTextimage), default off.
+const lightboxEnabled = inject(LIGHTBOX_ENABLED_KEY, null);
+
+// Linked images keep their link instead of opening the lightbox.
+const lightboxImage = computed(() => {
+  if (!lightboxEnabled?.value || props.image.link || !props.image.src) return false;
+  return { src: props.image.src, alt: props.image.alt, width: props.image.width, height: props.image.height };
 });
 
 const wrapperClass = computed(() => props.fill ? 'h-full w-full' : 'w-full');
@@ -34,6 +45,7 @@ const imgClass = computed(() => props.fill
         :sizes="image.sizes"
       >
       <img
+        v-lightbox="lightboxImage"
         :src="image.src"
         :srcset="image.srcsetDefault || undefined"
         :alt="image.alt"
@@ -55,6 +67,7 @@ const imgClass = computed(() => props.fill
         media="(max-width: 767px)"
       >
       <NuxtImg
+        v-lightbox="lightboxImage"
         provider="ipx"
         :src="image.src"
         :alt="image.alt"

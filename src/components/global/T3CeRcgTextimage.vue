@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type {T3CeBaseProps} from '@t3headless/nuxt-typo3';
-import { computed, ref, watch } from 'vue';
+import { computed, provide, ref, watch } from 'vue';
 import Button from '~/components/basic/Button.vue';
 import CarouselControls from '~/components/basic/CarouselControls.vue';
 import Headline from '~/components/basic/Headline.vue';
 import TextImagePicture from '~/components/basic/TextImagePicture.vue';
+import { isLightboxEnabled, LIGHTBOX_ENABLED_KEY } from '~/composables/useLightbox';
 import {
   collectDisplayImages,
   toDisplayImage,
@@ -42,6 +43,7 @@ interface T3CeRcgTextimage extends T3CeBaseProps
   layout_image?: string | null;
   image?: unknown;
   media?: unknown;
+  lightbox?: number | string | boolean | null;
 }
 
 const props = withDefaults(defineProps<T3CeRcgTextimage>(), {
@@ -57,8 +59,13 @@ const props = withDefaults(defineProps<T3CeRcgTextimage>(), {
   orientation: 'left',
   layout_image: null,
   image: () => [] as MediaRef[],
-  media: () => [] as MediaRef[]
+  media: () => [] as MediaRef[],
+  lightbox: null
 });
+
+// Every TextImagePicture below picks up the toggle, whichever layout (single, multi, slideshow) renders it.
+const lightboxEnabled = computed(() => isLightboxEnabled(props.lightbox));
+provide(LIGHTBOX_ENABLED_KEY, lightboxEnabled);
 
 const normalizedImageList = computed<MediaRef[]>(() => {
   return Array.isArray(props.image)
