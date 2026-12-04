@@ -10,7 +10,13 @@ import {
   toDisplayImage,
   type DisplayImage
 } from '~/utils/media-image';
-import { resolveTextImageLayout, toTextImageViews, type TextImageView } from '~/utils/textimage';
+import {
+  buildTextImageMasonry,
+  buildTextImageRow,
+  resolveTextImageLayout,
+  toTextImageViews,
+  type TextImageView
+} from '~/utils/textimage';
 
 defineOptions({
   inheritAttrs: false
@@ -172,6 +178,16 @@ const renderedImages = computed<TextImageView[]>(() => {
 
 const isSlideshow = computed(() => layout.value === 'slideshow' && renderedImages.value.length > 1);
 
+// "multi": two images → one row with equal heights, three or more → masonry.
+// A single image falls back to the regular image grid.
+const imageRow = computed(() => (
+  layout.value === 'multi' && renderedImages.value.length === 2 ? buildTextImageRow(renderedImages.value) : null
+));
+const isMasonry = computed(() => layout.value === 'multi' && renderedImages.value.length > 2);
+const masonry = computed(() => (isMasonry.value ? buildTextImageMasonry(renderedImages.value) : null));
+// With two columns everywhere the mobile and desktop distribution are identical → render it once.
+const hasSeparateMobileMasonry = computed(() => (masonry.value?.desktop.length ?? 0) !== 2);
+
 // With several stacked images the image column gets tall; keep the text at the top instead of
 // centering it next to the middle of the image stack.
 const verticalAlignClass = computed(() => {
@@ -316,6 +332,47 @@ const textColumnClass = computed(() => {
             @next="nextSlide"
             @select="selectSlide"
           />
+        </div>
+        <div v-else-if="imageRow" class="mx-auto flex w-full max-w-[800px] items-start gap-4">
+          <div
+            v-for="(rowItem, index) in imageRow"
+            :key="`${rowItem.image.src}-${index}`"
+            class="min-w-0"
+            :style="{ flex: `${rowItem.grow} 1 0%` }"
+          >
+            <TextImagePicture :image="rowItem.image"/>
+          </div>
+        </div>
+        <div v-else-if="masonry" class="mx-auto w-full max-w-[800px]">
+          <div
+            v-if="hasSeparateMobileMasonry"
+            class="flex items-start gap-4 sm:hidden"
+          >
+            <div
+              v-for="(column, columnIndex) in masonry.mobile"
+              :key="`mobile-${columnIndex}`"
+              class="flex min-w-0 flex-1 flex-col gap-4"
+            >
+              <TextImagePicture
+                v-for="(columnImage, imageIndex) in column"
+                :key="`${columnImage.src}-${imageIndex}`"
+                :image="columnImage"
+              />
+            </div>
+          </div>
+          <div :class="['items-start gap-4', hasSeparateMobileMasonry ? 'hidden sm:flex' : 'flex']">
+            <div
+              v-for="(column, columnIndex) in masonry.desktop"
+              :key="`desktop-${columnIndex}`"
+              class="flex min-w-0 flex-1 flex-col gap-4"
+            >
+              <TextImagePicture
+                v-for="(columnImage, imageIndex) in column"
+                :key="`${columnImage.src}-${imageIndex}`"
+                :image="columnImage"
+              />
+            </div>
+          </div>
         </div>
         <div
           v-else-if="renderedImages.length > 0"
