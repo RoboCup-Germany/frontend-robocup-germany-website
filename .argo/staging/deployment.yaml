@@ -19,13 +19,13 @@ spec:
         app.kubernetes.io/instance: staging
     spec:
       containers:
-        - image: registry.robocup.de/website/frontend:2.17.1-sha-df801eca712ca8787028e8d2c37e9db0300adcac
+        - image: registry.robocup.de/website/frontend:2.17.2-sha-b25bb56652c8b89b9b74ccd9a02246770e37854c
           name: website-frontend
           env:
             - name: NUXT_RELEASE_VERSION
-              value: "2.17.1"
+              value: "2.17.2"
             - name: NUXT_RELEASE_SHA
-              value: "df801eca712ca8787028e8d2c37e9db0300adcac"
+              value: "b25bb56652c8b89b9b74ccd9a02246770e37854c"
           envFrom:
             - configMapRef:
                 name: website-frontend-config
