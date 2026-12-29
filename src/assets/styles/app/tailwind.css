@@ -136,6 +136,11 @@ html {
 		corner-shape: squircle;
 	}
 
+	/* Spinners must stay round, a rotating squircle wobbles. */
+	.animate-spin {
+		corner-shape: round;
+	}
+
 	/* Headings H1–H6 (Degular Display) */
 	h1, h2 {
 		@apply font-sans tracking-0;

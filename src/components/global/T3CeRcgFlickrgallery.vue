@@ -473,18 +473,18 @@ onUnmounted(() => {
         </div>
 
         <div v-if="isGridLayout && hasMorePhotos" class="mt-4 flex items-center justify-center gap-3">
-          <button
+          <UButton
             type="button"
-            class="rounded bg-primary px-4 py-2 text-white disabled:opacity-60"
+            color="primary"
             :disabled="loadingMore"
             @click="loadMorePhotos"
           >
             {{ loadingMore ? 'Lade weitere Bilder ...' : loadMoreLabel }}
-          </button>
+          </UButton>
 
           <span
             v-if="loadingMore"
-            class="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-primary"
+            class="inline-block h-5 w-5 animate-spin rounded-full border-2 border-primary/20 border-t-primary"
             aria-label="Lade weitere Bilder"
           />
         </div>
