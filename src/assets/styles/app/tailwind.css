@@ -127,7 +127,20 @@ html {
    Base defaults
    ========================================= */
 @layer base {
-	
+
+	/* Squircle corners everywhere a border-radius is set. Browsers without
+	   corner-shape support keep the regular round corners. */
+	*,
+	::before,
+	::after {
+		corner-shape: squircle;
+	}
+
+	/* Spinners must stay round, a rotating squircle wobbles. */
+	.animate-spin {
+		corner-shape: round;
+	}
+
 	/* Headings H1–H6 (Degular Display) */
 	h1, h2 {
 		@apply font-sans tracking-0;

@@ -19,7 +19,7 @@ interface FlickrGalleryContent {
   layout?: number | string | null
 }
 
-interface T3CeRcgFlickrgallery extends T3CeBaseProps {
+interface T3CeRcgFlickrgallery extends Omit<T3CeBaseProps, 'header' | 'subheader'> {
   content?: FlickrGalleryContent | string | null
   album_id?: string | null
   album_name?: string | null
@@ -91,8 +91,8 @@ const shuffleSlides = (items: FlickrSlide[]): FlickrSlide[] => {
   const out = [...items]
   for (let i = out.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1))
-    const temp = out[i]
-    out[i] = out[j]
+    const temp = out[i] as FlickrSlide
+    out[i] = out[j] as FlickrSlide
     out[j] = temp
   }
   return out
@@ -473,18 +473,18 @@ onUnmounted(() => {
         </div>
 
         <div v-if="isGridLayout && hasMorePhotos" class="mt-4 flex items-center justify-center gap-3">
-          <button
+          <UButton
             type="button"
-            class="rounded bg-primary px-4 py-2 text-white disabled:opacity-60"
+            color="primary"
             :disabled="loadingMore"
             @click="loadMorePhotos"
           >
             {{ loadingMore ? 'Lade weitere Bilder ...' : loadMoreLabel }}
-          </button>
+          </UButton>
 
           <span
             v-if="loadingMore"
-            class="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-primary"
+            class="inline-block h-5 w-5 animate-spin rounded-full border-2 border-primary/20 border-t-primary"
             aria-label="Lade weitere Bilder"
           />
         </div>
