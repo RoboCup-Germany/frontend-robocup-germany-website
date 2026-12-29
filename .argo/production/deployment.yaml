@@ -17,13 +17,13 @@ spec:
         workload.user.cattle.io/workloadselector: apps.deployment-main-website-frontend
     spec:
       containers:
-        - image: registry.robocup.de/website/frontend:2.16.2-sha-58903fc36a114c045de80228b0c3453ba080dffe
+        - image: registry.robocup.de/website/frontend:2.17.2-sha-b25bb56652c8b89b9b74ccd9a02246770e37854c
           name: website-frontend
           env:
             - name: NUXT_RELEASE_VERSION
-              value: "2.16.2"
+              value: "2.17.2"
             - name: NUXT_RELEASE_SHA
-              value: "58903fc36a114c045de80228b0c3453ba080dffe"
+              value: "b25bb56652c8b89b9b74ccd9a02246770e37854c"
           envFrom:
             - secretRef:
                 name: website-frontend
