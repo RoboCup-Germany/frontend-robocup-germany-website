@@ -180,7 +180,9 @@ const spacingClasses = computed(() => {
   line-height: 1.05;
   letter-spacing: 0.01em;
   text-transform: uppercase;
-  max-width: 13ch;
+  max-width: 18ch;
+  hyphens: manual;
+  text-wrap: balance;
 }
 
 .rcg-cta-logo-wrap {
