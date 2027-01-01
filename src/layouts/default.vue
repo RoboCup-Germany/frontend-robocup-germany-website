@@ -94,6 +94,8 @@ const showBodyLoader = computed(() => isClient.value && isApiLoading.value)
   border: 5px solid color-mix(in srgb, var(--color-primary) 25%, transparent);
   border-top-color: var(--color-primary);
   border-radius: 9999px;
+  /* Opt out of the global squircle rule, a rotating squircle wobbles. */
+  corner-shape: round;
   animation: body-loader-spin 0.8s linear infinite;
 }
 
